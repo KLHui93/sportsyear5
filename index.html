@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malaysian Heroes: Reading Fun</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdn.jsdelivr.net/npm/tone@14.7.58/build/Tone.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f9ff;
+            color: #334155;
+        }
+        .container {
+            max-width: 1024px;
+        }
+        .nav-button {
+            transition: all 0.2s ease;
+            color: #64748b;
+        }
+        .nav-button.active {
+            color: #fff;
+            background-color: #7dd3fc;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: #7dd3fc;
+        }
+        .vocab-word {
+            position: relative;
+            text-decoration: underline;
+            text-decoration-color: #3b82f6;
+            text-decoration-thickness: 2px;
+            font-weight: 600;
+            color: #3b82f6;
+            cursor: pointer;
+        }
+        .vocab-word-tooltip {
+            position: absolute;
+            background-color: #fff;
+            border: 1px solid #7dd3fc;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 20;
+            width: 300px;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 110%;
+            display: none;
+        }
+        .highlight {
+            background-color: #fde047;
+            border-radius: 4px;
+            padding: 2px 4px;
+        }
+        .message-box {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #fca5a5;
+            color: #b91c1c;
+            padding: 1rem 2rem;
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            font-weight: 600;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+        .message-box.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .play-btn {
+            font-size: 1.2rem;
+            color: #3b82f6;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            margin-left: 0.5rem;
+            transition: transform 0.2s;
+        }
+        .play-btn:hover {
+            transform: scale(1.1);
+        }
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-5xl font-bold text-sky-800">🇲🇾 Malaysian Sporting Heroes!</h1>
+            <p class="text-lg md:text-xl text-sky-600 mt-2">Learn about our champions and some new English words!</p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center space-x-2 md:space-x-4 mb-8 bg-white p-2 rounded-full card-shadow">
+            <button id="nav-heroes" class="nav-button active font-semibold text-sm md:text-base py-2 px-4 rounded-full">Heroes' Stories</button>
+            <button id="nav-vocab" class="nav-button font-semibold text-sm md:text-base py-2 px-4 rounded-full">English Words</button>
+            <button id="nav-quiz" class="nav-button font-semibold text-sm md:text-base py-2 px-4 rounded-full">Challenge Quiz</button>
+        </nav>
+
+        <main id="main-content">
+            
+            <!-- HEROES SECTION -->
+            <section id="heroes-section">
+                <div class="text-center mb-8">
+                    <p class="text-gray-600 max-w-2xl mx-auto">
+                        Click on a hero's picture to read their amazing story. As you read, click on the special <span class="text-sky-500 font-bold underline">blue words</span> to learn new vocabulary!
+                    </p>
+                </div>
+                <div id="hero-selector" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-8">
+                </div>
+
+                <div id="hero-story-view" class="bg-white rounded-2xl p-6 md:p-8 card-shadow transition-opacity duration-300 ease-in-out opacity-0">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 id="hero-story-title" class="text-2xl md:text-3xl font-bold text-sky-800"></h2>
+                        <button id="highlight-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-full transition-colors">
+                            <span id="highlight-icon">✨</span>
+                            <span id="highlight-text">Highlight Sentence</span>
+                        </button>
+                    </div>
+                    <div id="story-content" class="text-gray-700 leading-relaxed text-lg"></div>
+                </div>
+            </section>
+
+            <!-- VOCABULARY SECTION -->
+            <section id="vocab-section" class="hidden">
+                <div class="bg-white rounded-2xl p-6 md:p-8 card-shadow">
+                    <h2 class="text-2xl font-bold text-sky-800 mb-4 text-center">New English Words</h2>
+                    <p class="text-gray-600 text-center mb-6">Here are some of the interesting words from the heroes' stories. Hover over a word to see its meaning.</p>
+                    <div id="vocab-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    </div>
+                </div>
+            </section>
+
+            <!-- QUIZ SECTION -->
+            <section id="quiz-section" class="hidden">
+                <div class="bg-white rounded-2xl p-6 md:p-8 card-shadow text-center">
+                    <h2 class="text-2xl font-bold text-sky-800 mb-4">Challenge Quiz!</h2>
+                    <p class="text-gray-600 max-w-xl mx-auto mb-6">Let's see how much you remember! Choose the correct answer for each question.</p>
+                    <div id="quiz-container" class="max-w-md mx-auto">
+                        <p id="quiz-question" class="text-xl font-semibold mb-4"></p>
+                        <div id="quiz-answers" class="grid gap-3">
+                        </div>
+                    </div>
+                    <button id="next-quiz-btn" class="hidden mt-6 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded-full card-shadow transition-colors">Next Question</button>
+                </div>
+            </section>
+
+            <!-- RESULT MODAL -->
+            <div id="result-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex justify-center items-center p-4">
+                <div class="bg-white p-8 rounded-xl text-center card-shadow max-w-sm w-full">
+                    <h3 id="result-message" class="text-3xl font-bold text-sky-800 mb-4"></h3>
+                    <p id="result-score" class="text-2xl mb-4"></p>
+                    <button id="close-modal-btn" class="bg-rose-500 hover:bg-rose-600 text-white font-bold py-2 px-6 rounded-full card-shadow transition-colors">Close</button>
+                </div>
+            </div>
+
+            <!-- MESSAGE BOX -->
+            <div id="message-box" class="message-box"></div>
+
+        </main>
+    </div>
+
+    <script>
+        const heroesData = [
+            {
+                id: 'lee_chong_wei',
+                name: 'Lee Chong Wei',
+                sport: 'Badminton',
+                icon: '🏸',
+                bio: 'Lee Chong Wei is one of Malaysia\'s most celebrated badminton players, a true <span class="vocab-word" data-word="legend">legend</span> of the sport. He was born on October 21, 1982. He was ranked the world\'s number one player for an incredible 349 weeks. He won three silver medals at the Olympics in 2008, 2012, and 2016. He is the most <span class="vocab-word" data-word="successful">successful</span> Malaysian Olympic athlete. His <span class="vocab-word" data-word="determination">determination</span> and hard work are an inspiration to many. He announced his <span class="vocab-word" data-word="retirement">retirement</span> in 2019 after battling nose cancer. His long time as the world\'s top player, even without an Olympic gold medal, shows the importance of never giving up and working hard for a powerful <span class="vocab-word" data-word="legacy">legacy</span>. His journey is a <span class="vocab-word" data-word="triumph">triumph</span> of spirit.',
+            },
+            {
+                id: 'nicol_david',
+                name: 'Nicol Ann David',
+                sport: 'Squash',
+                icon: '🏆',
+                bio: 'Nicol Ann David is a squash superstar and one of Malaysia\'s most <span class="vocab-word" data-word="dominant">dominant</span> athletes. She was born on August 26, 1983. She was the world\'s No. 1 squash player for a <span class="vocab-word" data-word="consecutive">consecutive</span> 108 months! She won the World Open title a record 8 times and the British Open title 5 times. She is highly <span class="vocab-word" data-word="acclaimed">acclaimed</span> both at home and internationally. Her <span class="vocab-word" data-word="dedication">dedication</span> to the sport is legendary. Nicol officially announced her <span class="vocab-word" data-word="retirement">retirement</span> in February 2019. Now, she helps young Malaysians through her foundation, which is a great act of <span class="vocab-word" data-word="kindness">kindness</span>.',
+            },
+            {
+                id: 'pandelela_rinong',
+                name: 'Pandelela Rinong',
+                sport: 'Diving',
+                icon: '🌊',
+                bio: 'Pandelela Rinong is a <span class="vocab-word" data-word="pioneering">pioneering</span> Malaysian diver. She was born on March 2, 1993, in Sarawak. She won a bronze medal at the 2012 London Olympics. This was a very <span class="vocab-word" data-word="historic">historic</span> moment because she was the first Malaysian female athlete to win an Olympic medal. She showed incredible <span class="vocab-word" data-word="courage">courage</span> on the world stage. She then won a silver medal at the 2016 Rio de Janeiro Olympics with her partner, Cheong Jun Hoong. They were the first Malaysian women\'s team to win a silver medal at the Olympics. This was a massive <span class="vocab-word" data-word="accomplishment">accomplishment</span> for the nation. Pandelela Rinong is still an <span class="vocab-word" data-word="active">active</span> diver and a hero for many young Malaysians.',
+            },
+            {
+                id: 'khairul_anuar_mohamad',
+                name: 'Khairul Anuar Mohamad',
+                sport: 'Archery',
+                icon: '🏹',
+                bio: 'Khairul Anuar Mohamad is a talented Malaysian archer. He was born on September 22, 1991. He has been in three Olympic Games: London 2012, Rio 2016, and Tokyo 2020. He made history by winning a silver medal at the 2019 World Championships. This was the first archery World Championship medal ever won by a Malaysian. His highest world ranking was an <span class="vocab-word" data-word="impressive">impressive</span> number 3. His <span class="vocab-word" data-word="concentration">concentration</span> and <span class="vocab-word" data-word="exactness">exactness</span> are what make him a <span class="vocab-word" data-word="champion">champion</span>. He is still a part of the national team, showing great <span class="vocab-word" data-word="dedication">dedication</span> to his <span class="vocab-word" data-word="career">career</span>.',
+            },
+            {
+                id: 'shalin_zulkifli',
+                name: 'Shalin Zulkifli',
+                sport: 'Ten-pin Bowling',
+                icon: '🎳',
+                bio: 'Shalin Zulkifli is a true <span class="vocab-word" data-word="pioneer">pioneer</span> of Malaysian bowling. Her long and very <span class="vocab-word" data-word="successful">successful</span> career is an inspiration. As a <span class="vocab-word" data-word="veteran">veteran</span> athlete, she started bowling at just 9 years old and was on the national team for 28 years. Her <span class="vocab-word" data-word="endurance">endurance</span> and skill allowed her to win more than 30 medals at the World and Asian Games. She also won a record-breaking 20 gold medals at the Southeast Asian (SEA) Games, an amazing <span class="vocab-word" data-word="showing">showing</span> of talent. After her retirement in 2021, she received great <span class="vocab-word" data-word="recognition">recognition</span> for her contributions to the sport.',
+            },
+            {
+                id: 'azizulhasni_awang',
+                name: 'Muhammad Azizulhasni Awang',
+                sport: 'Track Cycling',
+                icon: '🚴',
+                bio: 'Muhammad Azizulhasni Awang, also known as the "Pocket Rocketman," is a famous Malaysian cyclist. He was born on January 5, 1988. He won two Olympic medals: a bronze in 2016 and a silver in 2020. His first World Championship title in the Keirin event made him the first Malaysian to wear the special "rainbow jersey." At the 2024 Paris Olympics, he faced a big <span class="vocab-word" data-word="disappointment">disappointment</span>. He was <span class="vocab-word" data-word="disqualified">disqualified</span> from the race. But his <span class="vocab-word" data-word="strength">strength</span> and <span class="vocab-word" data-word="focus">focus</span> shone through. He has decided to keep cycling and is now getting ready for the 2026 Asian Games, showing his strong <span class="vocab-word" data-word="dedication">dedication</span> to the sport. He is an example of a true <span class="vocab-word" data-word="overcomer">overcomer</span>.',
+            },
+            {
+                id: 'nur_shazrin_mohamad_latif',
+                name: 'Nur Shazrin Mohamad Latif',
+                sport: 'Sailing',
+                icon: '⛵',
+                bio: 'Nur Shazrin Mohamad Latif is a rising star in Malaysian sailing. She was born on February 2, 1998. She won a gold medal at the 2022 Asian Games for her event, a great <span class="vocab-word" data-word="achievement">achievement</span>. This was a very <span class="vocab-word" data-word="historic">historic</span> moment because it was the first gold medal for Malaysia in those games! Her sailing <span class="vocab-word" data-word="skill">skill</span> is recognized worldwide. She has had a <span class="vocab-word" data-word="well-known">well-known</span> <span class="vocab-word" data-word="career">career</span>, competing in many Olympic Games. She was given the great honor of being the <span class="vocab-word" data-word="flag bearer">flag bearer</span> for Malaysia at the 2024 Paris Olympics, showing her <span class="vocab-word" data-word="fame">fame</span> in the nation\'s sports scene. She is a great example of a hard-working Malaysian athlete.',
+            }
+        ];
+
+        const vocabulary = {
+            'legend': { en: 'A very famous person who is admired.', ms: 'Seorang yang sangat terkenal dan dikagumi.', zh: '一位非常有名和受人敬佩的人。'},
+            'successful': { en: 'Having a good result or doing well.', ms: 'Mempunyai hasil yang baik atau berjaya.', zh: '取得好结果或表现出色。'},
+            'determination': { en: 'The quality of continuing to try hard, even when it is difficult.', ms: 'Kualiti untuk terus mencuba dengan gigih, walaupun sukar.', zh: '即使困难也坚持不懈的品质。'},
+            'retirement': { en: 'The act of leaving your job or sport and stopping work.', ms: 'Tindakan berhenti dari pekerjaan atau sukan.', zh: '退出工作或运动，停止工作。'},
+            'legacy': { en: 'Something handed down from the past, like a story or a way of doing things.', ms: 'Sesuatu yang diwariskan dari masa lalu, seperti cerita atau cara melakukan sesuatu.', zh: '从过去传承下来的东西，如故事或做事方式。'},
+            'triumph': { en: 'A great success or victory.', ms: 'Kejayaan atau kemenangan yang besar.', zh: '巨大的成功或胜利。'},
+            'dominant': { en: 'Having power or control over others; very important.', ms: 'Mempunyai kuasa atau kawalan ke atas orang lain; sangat penting.', zh: '对他人有权力或控制力；非常重要。'},
+            'consecutive': { en: 'Following one after the other without a break.', ms: 'Berturut-turut tanpa henti.', zh: '一个接一个地，没有中断。'},
+            'acclaimed': { en: 'Publicly praised for great achievements.', ms: 'Dipuji secara terbuka kerana pencapaian yang hebat.', zh: '因巨大成就而受到公众赞扬。'},
+            'dedication': { en: 'A strong commitment to a task or purpose.', ms: 'Komitmen yang kuat terhadap sesuatu tugas atau tujuan.', zh: '对某项任务或目标的坚定承诺。'},
+            'kindness': { en: 'Helping people by giving money or time.', ms: 'Membantu orang dengan memberi wang atau masa.', zh: '通过捐钱或付出时间来帮助别人。'},
+            'pioneering': { en: 'Making new discoveries or doing something for the first time.', ms: 'Membuat penemuan baru atau melakukan sesuatu buat kali pertama.', zh: '进行新发现或首次做某事。'},
+            'historic': { en: 'Famous or important in history.', ms: 'Terkenal atau penting dalam sejarah.', zh: '历史上著名或重要的。'},
+            'courage': { en: 'The ability to do something that frightens one.', ms: 'Keupayaan untuk melakukan sesuatu yang menakutkan.', zh: '做令自己害怕的事情的能力。'},
+            'accomplishment': { en: 'Something that has been achieved successfully.', ms: 'Sesuatu yang telah dicapai dengan jayanya.', zh: '已成功完成的某事。'},
+            'active': { en: 'In a state of doing something.', ms: 'Dalam keadaan melakukan sesuatu.', zh: '处于正在做某事的状态。'},
+            'impressive': { en: 'Causing wonder or admiration.', ms: 'Menimbulkan rasa kagum atau kekaguman.', zh: '引起惊奇或敬佩。'},
+            'concentration': { en: 'The action of thinking seriously about something.', ms: 'Tindakan berfikir dengan serius tentang sesuatu.', zh: '认真思考某事。'},
+            'exactness': { en: 'The quality of being exact or accurate.', ms: 'Kualiti untuk menjadi tepat atau jitu.', zh: '精确或准确的品质。'},
+            'champion': { en: 'A person who has defeated all rivals in a competition.', ms: 'Seseorang yang telah mengalahkan semua pesaing dalam pertandingan.', zh: '在比赛中击败所有对手的人。'},
+            'career': { en: 'A profession or occupation pursued as a lifelong calling.', ms: 'Satu profesion atau pekerjaan yang dikejar sebagai panggilan hidup.', zh: '作为一生追求的职业或工作。'},
+            'pioneer': { en: 'A person who is among the first to explore a new activity.', ms: 'Seseorang yang merupakan antara yang pertama meneroka aktiviti baharu.', zh: '最早探索新活动的人之一。'},
+            'veteran': { en: 'A person who has had long experience in a particular field.', ms: 'Seseorang yang mempunyai pengalaman yang lama dalam bidang tertentu.', zh: '在特定领域有长期经验的人。'},
+            'endurance': { en: 'The ability to withstand hardship or adversity.', ms: 'Keupayaan untuk menahan kesukaran atau cabaran.', zh: '承受艰难或逆境的能力。'},
+            'showing': { en: 'The action of showing or sharing something with others.', ms: 'Tindakan menunjukkan atau berkongsi sesuatu dengan orang lain.', zh: '向他人展示或分享某事的行动。'},
+            'recognition': { en: 'The action of acknowledging or noticing someone or something.', ms: 'Tindakan mengiktiraf atau menyedari seseorang atau sesuatu.', zh: '承认或注意到某人或某事的行为。'},
+            'disappointment': { en: 'A feeling of sadness when something is not as good as expected.', ms: 'Perasaan sedih apabila sesuatu tidak sebaik yang dijangkakan.', zh: '当事情不如预期时产生的失望感。'},
+            'disqualified': { en: 'Stopped from competing because he broke the rules.', ms: 'Dihalang daripada bertanding kerana melanggar peraturan.', zh: '因违反规则而被取消比赛资格。'},
+            'strength': { en: 'The ability to recover quickly from a difficult situation.', ms: 'Keupayaan untuk pulih dengan cepat daripada keadaan yang sukar.', zh: '从困难处境中迅速恢复的能力。'},
+            'focus': { en: 'The ability to stay on track and not give up.', ms: 'Keupayaan untuk kekal di landasan dan tidak berputus asa.', zh: '保持专注和不放弃的能力。'},
+            'overcomer': { en: 'A person who overcomes a difficult situation.', ms: 'Seseorang yang mengatasi keadaan yang sukar.', zh: '克服困难处境的人。'},
+            'achievement': { en: 'A significant event or important achievement.', ms: 'Satu peristiwa penting atau pencapaian yang penting.', zh: '一个重要的事件或成就。'},
+            'skill': { en: 'Great skill or ability.', ms: 'Kemahiran atau kebolehan yang hebat.', zh: '出色的技能或能力。'},
+            'well-known': { en: 'Having done or achieved a great deal.', ms: 'Sangat terkenal dan dihormati.', zh: '非常著名和受人尊敬。'},
+            'flag bearer': { en: 'A person who carries a country\'s flag at the opening ceremony of an event.', ms: 'Seseorang yang membawa bendera negara pada majlis pembukaan sesuatu acara.', zh: '在活动开幕式上举国旗的人。'},
+            'fame': { en: 'The state of being important or famous.', ms: 'Keadaan menjadi penting atau terkenal.', zh: '重要或著名的状态。'},
+        };
+
+        const quizQuestions = [
+            {
+                question: 'Which hero was ranked World No. 1 in badminton for 349 weeks?',
+                answers: ['Lee Chong Wei', 'Nicol Ann David', 'Azizulhasni Awang'],
+                correct: 'Lee Chong Wei',
+            },
+            {
+                question: 'What is Azizulhasni Awang\'s nickname?',
+                answers: ['The Flying Dutchman', 'The Pocket Rocketman', 'The Golden Boy'],
+                correct: 'The Pocket Rocketman',
+            },
+            {
+                question: 'Which athlete won a historic silver medal at the 2019 World Championships?',
+                answers: ['Khairul Anuar Mohamad', 'Pandelela Rinong', 'Shalin Zulkifli'],
+                correct: 'Khairul Anuar Mohamad',
+            },
+            {
+                question: 'Which athlete was the first Malaysian female to win an Olympic medal?',
+                answers: ['Shalin Zulkifli', 'Nicol Ann David', 'Pandelela Rinong'],
+                correct: 'Pandelela Rinong',
+            },
+            {
+                question: 'Who is known as the "Queen of Squash" and was ranked World No. 1 for 108 consecutive months?',
+                answers: ['Nur Shazrin', 'Nicol Ann David', 'Shalin Zulkifli'],
+                correct: 'Nicol Ann David',
+            },
+            {
+                question: 'This hero won the first gold medal for Malaysia at the 2022 Asian Games. Who is it?',
+                answers: ['Nur Shazrin Mohamad Latif', 'Lee Chong Wei', 'Khairul Anuar Mohamad'],
+                correct: 'Nur Shazrin Mohamad Latif',
+            },
+            {
+                question: 'What sport is Shalin Zulkifli famous for?',
+                answers: ['Ten-pin Bowling', 'Archery', 'Sailing'],
+                correct: 'Ten-pin Bowling',
+            },
+            {
+                question: 'Pandelela Rinong won her first Olympic medal in which city?',
+                answers: ['Rio de Janeiro', 'Tokyo', 'London'],
+                correct: 'London',
+            },
+            {
+                question: 'What honor did Nur Shazrin have at the 2024 Paris Olympics?',
+                answers: ['She won a gold medal', 'She was the flag bearer', 'She set a new world record'],
+                correct: 'She was the flag bearer',
+            },
+            {
+                question: 'How many Olympic silver medals did Lee Chong Wei win?',
+                answers: ['1', '2', '3'],
+                correct: '3',
+            },
+        ];
+
+        let currentSection = 'heroes';
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let currentSentenceIndex = 0;
+        let sentences = [];
+        let synth;
+        let correctNote, incorrectNote;
+        
+        const sections = {
+            'heroes': document.getElementById('heroes-section'),
+            'vocab': document.getElementById('vocab-section'),
+            'quiz': document.getElementById('quiz-section'),
+        };
+        const navButtons = {
+            'heroes': document.getElementById('nav-heroes'),
+            'vocab': document.getElementById('nav-vocab'),
+            'quiz': document.getElementById('nav-quiz'),
+        };
+        const heroSelector = document.getElementById('hero-selector');
+        const heroStoryView = document.getElementById('hero-story-view');
+        const heroStoryTitle = document.getElementById('hero-story-title');
+        const storyContent = document.getElementById('story-content');
+        const highlightBtn = document.getElementById('highlight-btn');
+        const highlightIcon = document.getElementById('highlight-icon');
+        const highlightText = document.getElementById('highlight-text');
+        const vocabList = document.getElementById('vocab-list');
+        const quizContainer = document.getElementById('quiz-container');
+        const quizQuestion = document.getElementById('quiz-question');
+        const quizAnswers = document.getElementById('quiz-answers');
+        const nextQuizBtn = document.getElementById('next-quiz-btn');
+        const resultModal = document.getElementById('result-modal');
+        const resultMessage = document.getElementById('result-message');
+        const resultScore = document.getElementById('result-score');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const messageBox = document.getElementById('message-box');
+        
+        // Helper to convert base64 to ArrayBuffer
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Helper to write string to DataView
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        // Function to convert PCM to WAV
+        function pcmToWav(pcmData, sampleRate) {
+            const pcm16 = new Int16Array(pcmData);
+            const wavHeader = new ArrayBuffer(44);
+            const view = new DataView(wavHeader);
+
+            // RIFF identifier
+            writeString(view, 0, 'RIFF');
+            // file length
+            view.setUint32(4, 36 + pcm16.length * 2, true);
+            // RIFF type
+            writeString(view, 8, 'WAVE');
+            // format chunk identifier
+            writeString(view, 12, 'fmt ');
+            // format chunk length
+            view.setUint32(16, 16, true);
+            // sample format (1 for PCM)
+            view.setUint16(20, 1, true);
+            // channel count (1 for mono)
+            view.setUint16(22, 1, true);
+            // sample rate
+            view.setUint32(24, sampleRate, true);
+            // byte rate
+            view.setUint32(28, sampleRate * 2, true);
+            // block align
+            view.setUint16(32, 2, true);
+            // bits per sample
+            view.setUint16(34, 16, true);
+            // data chunk identifier
+            writeString(view, 36, 'data');
+            // data chunk length
+            view.setUint32(40, pcm16.length * 2, true);
+
+            const merged = new Uint8Array(wavHeader.byteLength + pcm16.byteLength * 2);
+            merged.set(new Uint8Array(wavHeader), 0);
+            merged.set(new Uint8Array(pcm16.buffer), wavHeader.byteLength);
+
+            return new Blob([merged], { type: 'audio/wav' });
+        }
+        
+        async function textToSpeech(text, btnElement) {
+            btnElement.disabled = true;
+            const originalIcon = btnElement.innerHTML;
+            btnElement.innerHTML = '<i class="fas fa-spinner loading-spinner"></i>';
+
+            try {
+                const payload = {
+                    contents: [{
+                        parts: [{ text: text }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: "Iapetus" }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                const apiKey = "AIzaSyCNhMzys-yQlQ8kWJ31Hch-XKOWXNxI61o";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+                let response;
+                for (let i = 0; i < 3; i++) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (response.ok) {
+                            break;
+                        } else {
+                            throw new Error(`API error: ${response.status} ${response.statusText}`);
+                        }
+                    } catch (error) {
+                        if (i < 2) {
+                            await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
+                        } else {
+                            throw error;
+                        }
+                    }
+                }
+
+                if (!response) {
+                    throw new Error("Failed to get a response from the API after multiple retries.");
+                }
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/L16")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    if (!sampleRateMatch) {
+                         throw new Error("Could not parse sample rate from mimeType.");
+                    }
+                    const sampleRate = parseInt(sampleRateMatch[1], 10);
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const wavBlob = pcmToWav(pcmData, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+
+                    audio.onended = () => {
+                        URL.revokeObjectURL(audioUrl);
+                    };
+                } else {
+                    showMessage('Audio data is missing or in an unsupported format.');
+                }
+            } catch (error) {
+                console.error("Text-to-speech failed:", error);
+                showMessage("Could not play audio. Please try again later.");
+            } finally {
+                btnElement.disabled = false;
+                btnElement.innerHTML = originalIcon;
+            }
+        }
+
+
+        // Function to set up Tone.js synths for sound effects
+        function setupQuizSounds() {
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+
+            // Correct answer sound: a simple, cheerful synth
+            correctNote = new Tone.Synth({
+                oscillator: { type: 'triangle' },
+                envelope: {
+                    attack: 0.05,
+                    decay: 0.2,
+                    sustain: 0.1,
+                    release: 0.5,
+                }
+            }).toDestination();
+            
+            // Incorrect answer sound: a lower-pitched, buzzing tone
+            incorrectNote = new Tone.Synth({
+                oscillator: { type: 'square' },
+                envelope: {
+                    attack: 0.01,
+                    decay: 0.2,
+                    sustain: 0.05,
+                    release: 0.3,
+                }
+            }).toDestination();
+        }
+
+        function playCorrectSound() {
+            if (correctNote) {
+                correctNote.triggerAttackRelease('C5', '8n');
+            }
+        }
+        
+        function playIncorrectSound() {
+            if (incorrectNote) {
+                incorrectNote.triggerAttackRelease('A2', '8n');
+            }
+        }
+
+        function showMessage(message, duration = 3000) {
+            messageBox.textContent = message;
+            messageBox.classList.add('show');
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, duration);
+        }
+
+        function showSection(sectionId) {
+            Object.keys(sections).forEach(id => sections[id].classList.add('hidden'));
+            Object.keys(navButtons).forEach(id => navButtons[id].classList.remove('active'));
+            
+            sections[sectionId].classList.remove('hidden');
+            navButtons[sectionId].classList.add('active');
+            currentSection = sectionId;
+            
+            // Reset highlight state when changing sections
+            resetHighlighting();
+            hideAllTooltips();
+
+            if (sectionId === 'quiz') {
+                setupQuizSounds();
+                startQuiz();
+            }
+        }
+
+        function resetHighlighting() {
+            currentSentenceIndex = 0;
+            const highlightedSentence = storyContent.querySelector('.highlight');
+            if (highlightedSentence) {
+                highlightedSentence.classList.remove('highlight');
+            }
+            highlightIcon.textContent = '✨';
+            highlightText.textContent = 'Highlight Sentence';
+        }
+
+        function highlightNextSentence() {
+            const highlightedSentence = storyContent.querySelector('.highlight');
+            if (highlightedSentence) {
+                highlightedSentence.classList.remove('highlight');
+            }
+
+            if (currentSentenceIndex < sentences.length) {
+                const currentSentence = storyContent.querySelector(`#sentence-${currentSentenceIndex}`);
+                if (currentSentence) {
+                    currentSentence.classList.add('highlight');
+                }
+                currentSentenceIndex++;
+                
+                if (currentSentenceIndex < sentences.length) {
+                    highlightText.textContent = 'Next Sentence';
+                } else {
+                    highlightText.textContent = 'Restart';
+                }
+            } else {
+                resetHighlighting();
+            }
+        }
+
+        function renderHeroCards() {
+            heroSelector.innerHTML = '';
+            heroesData.forEach(hero => {
+                const card = document.createElement('div');
+                card.className = 'card p-4 bg-white rounded-xl card-shadow cursor-pointer transition-all border-2 border-transparent hover:border-sky-400';
+                card.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <div class="text-4xl mb-2">${hero.icon}</div>
+                        <h3 class="font-semibold text-center text-sm">${hero.name}</h3>
+                        <p class="text-xs text-gray-500">${hero.sport}</p>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    selectHero(hero);
+                });
+                heroSelector.appendChild(card);
+            });
+        }
+
+        function selectHero(hero) {
+            heroStoryTitle.textContent = hero.name;
+            heroStoryView.classList.remove('opacity-0');
+            resetHighlighting();
+            storyContent.innerHTML = '';
+
+            sentences = hero.bio.split(/(?<=[.!?])(?=\s*(?!<)|$)/);
+            sentences = sentences.filter(sentence => sentence.trim().length > 0);
+
+            sentences.forEach((sentence, index) => {
+                const sentenceSpan = document.createElement('span');
+                sentenceSpan.id = `sentence-${index}`;
+                sentenceSpan.innerHTML = sentence.trim() + ' ';
+                storyContent.appendChild(sentenceSpan);
+            });
+            
+            // Add click event listeners to the vocab words
+            storyContent.querySelectorAll('.vocab-word').forEach(wordSpan => {
+                const word = wordSpan.dataset.word;
+                const button = document.createElement('button');
+                button.className = 'play-btn';
+                button.innerHTML = '<i class="fas fa-volume-up"></i>';
+                button.onclick = (event) => {
+                    event.stopPropagation();
+                    textToSpeech(word, button);
+                };
+                wordSpan.appendChild(button);
+
+                // Add the tooltip element
+                const tooltip = document.createElement('div');
+                tooltip.className = 'vocab-word-tooltip';
+                const def = vocabulary[word];
+                tooltip.innerHTML = `
+                    <p><strong>English:</strong> ${def.en}</p>
+                    <p><strong>Bahasa Melayu:</strong> ${def.ms}</p>
+                    <p><strong>中文:</strong> ${def.zh}</p>
+                `;
+                wordSpan.appendChild(tooltip);
+
+                wordSpan.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    hideAllTooltips();
+                    tooltip.style.display = 'block';
+                });
+            });
+        }
+        
+        function hideAllTooltips() {
+            document.querySelectorAll('.vocab-word-tooltip').forEach(tooltip => {
+                tooltip.style.display = 'none';
+            });
+        }
+
+        function renderVocabList() {
+            vocabList.innerHTML = '';
+            Object.keys(vocabulary).forEach(word => {
+                const def = vocabulary[word];
+                const item = document.createElement('div');
+                item.className = 'p-4 bg-white rounded-lg card-shadow flex items-center justify-between vocab-word-item';
+                item.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="font-bold text-lg text-sky-800 relative">
+                            ${word}
+                            <div class="vocab-word-tooltip" style="display:none; position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%);">
+                                <p><strong>English:</strong> ${def.en}</p>
+                                <p><strong>Bahasa Melayu:</strong> ${def.ms}</p>
+                                <p><strong>中文:</strong> ${def.zh}</p>
+                            </div>
+                        </span>
+                        <button class="play-btn ml-4" data-word="${word}">
+                            <i class="fas fa-volume-up"></i>
+                        </button>
+                    </div>
+                `;
+                
+                vocabList.appendChild(item);
+                const playBtn = item.querySelector('.play-btn');
+                playBtn.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    textToSpeech(word, playBtn);
+                });
+                
+                // Add a hover listener for the list items to show the tooltip
+                item.addEventListener('mouseenter', () => {
+                    const tooltip = item.querySelector('.vocab-word-tooltip');
+                    if (tooltip) tooltip.style.display = 'block';
+                });
+
+                item.addEventListener('mouseleave', () => {
+                    const tooltip = item.querySelector('.vocab-word-tooltip');
+                    if (tooltip) tooltip.style.display = 'none';
+                });
+            });
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            quizContainer.classList.remove('hidden');
+            nextQuizBtn.classList.add('hidden');
+            displayQuizQuestion();
+        }
+
+        function displayQuizQuestion() {
+            const currentQ = quizQuestions[currentQuestionIndex];
+            if (!currentQ) {
+                showResults();
+                return;
+            }
+            quizQuestion.textContent = currentQ.question;
+            quizAnswers.innerHTML = '';
+            currentQ.answers.forEach(answer => {
+                const btn = document.createElement('button');
+                btn.className = 'bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold py-3 px-4 rounded-lg transition-colors';
+                btn.textContent = answer;
+                btn.addEventListener('click', () => checkAnswer(btn, answer, currentQ.correct));
+                quizAnswers.appendChild(btn);
+            });
+            nextQuizBtn.classList.add('hidden');
+        }
+
+        function checkAnswer(selectedBtn, answer, correct) {
+            if (answer === correct) {
+                score++;
+                selectedBtn.classList.remove('bg-sky-100', 'hover:bg-sky-200');
+                selectedBtn.classList.add('bg-emerald-500', 'text-white');
+                playCorrectSound();
+            } else {
+                selectedBtn.classList.remove('bg-sky-100', 'hover:bg-sky-200');
+                selectedBtn.classList.add('bg-rose-500', 'text-white');
+                const correctBtn = Array.from(quizAnswers.children).find(btn => btn.textContent === correct);
+                if (correctBtn) {
+                    correctBtn.classList.remove('bg-sky-100', 'hover:bg-sky-200');
+                    correctBtn.classList.add('bg-emerald-500', 'text-white');
+                }
+                playIncorrectSound();
+            }
+            Array.from(quizAnswers.children).forEach(btn => btn.disabled = true);
+            nextQuizBtn.classList.remove('hidden');
+        }
+
+        function showResults() {
+            resultModal.classList.remove('hidden');
+            resultScore.textContent = `You got ${score} out of ${quizQuestions.length} correct!`;
+            if (score === quizQuestions.length) {
+                resultMessage.textContent = '🥳 Fantastic! You are a hero expert!';
+            } else if (score > quizQuestions.length / 2) {
+                resultMessage.textContent = '👍 Great job! Keep learning!';
+            } else {
+                resultMessage.textContent = '🤔 Try reading the stories again!';
+            }
+        }
+        
+        // Hide tooltips when clicking anywhere else on the document
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('.vocab-word')) {
+                hideAllTooltips();
+            }
+        });
+
+        navButtons.heroes.addEventListener('click', () => showSection('heroes'));
+        navButtons.vocab.addEventListener('click', () => showSection('vocab'));
+        navButtons.quiz.addEventListener('click', () => showSection('quiz'));
+        closeModalBtn.addEventListener('click', () => resultModal.classList.add('hidden'));
+        nextQuizBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            displayQuizQuestion();
+        });
+
+        highlightBtn.addEventListener('click', () => highlightNextSentence());
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderHeroCards();
+            renderVocabList();
+            showSection('heroes');
+            selectHero(heroesData[0]);
+        });
+    </script>
+</body>
+</html>
